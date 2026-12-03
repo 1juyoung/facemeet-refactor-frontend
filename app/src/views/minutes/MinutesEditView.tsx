@@ -26,7 +26,7 @@ export function MinutesEditView({ noteId, meetingId }: MinutesEditViewProps) {
       .finally(() => setLoading(false));
   }, [noteId]);
 
-  const handleSubmit = async (data: { content: string; score: number }) => {
+  const handleSubmit = async (data: { content: string }) => {
     if (noteId) {
       await updateNote(noteId, data);
       router.back();

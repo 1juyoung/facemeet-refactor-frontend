@@ -2,19 +2,17 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { MeetingMinutes, UpdateMinutesRequest } from '@/app/src/entities/minutes/types';
+import { MeetingMinutes } from '@/app/src/entities/minutes/types';
 
 interface MinutesFormProps {
   initial?: MeetingMinutes;
-  onSubmit: (data: { content: string; score: number }) => Promise<void>;
+  onSubmit: (data: { content: string }) => Promise<void>;
   onCancel?: () => void;
 }
 
 export function MinutesForm({ initial, onSubmit, onCancel }: MinutesFormProps) {
   const [content, setContent] = useState(initial?.content ?? '');
-  const [score, setScore] = useState<number>(initial?.emotion_score?.score ?? 50);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -24,7 +22,7 @@ export function MinutesForm({ initial, onSubmit, onCancel }: MinutesFormProps) {
     setError('');
     setLoading(true);
     try {
-      await onSubmit({ content: content.trim(), score });
+      await onSubmit({ content: content.trim() });
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -44,21 +42,6 @@ export function MinutesForm({ initial, onSubmit, onCancel }: MinutesFormProps) {
           onChange={(e) => setContent(e.target.value)}
           required
         />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="score">분위기 점수 (0-100)</Label>
-        <div className="flex items-center gap-4">
-          <Input
-            id="score"
-            type="range"
-            min={0}
-            max={100}
-            value={score}
-            onChange={(e) => setScore(Number(e.target.value))}
-            className="flex-1"
-          />
-          <span className="w-10 text-right font-semibold text-green-600">{score}</span>
-        </div>
       </div>
       {error && <p className="text-sm text-red-500">{error}</p>}
       <div className="flex gap-2">

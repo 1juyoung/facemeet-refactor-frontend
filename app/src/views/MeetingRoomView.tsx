@@ -12,7 +12,10 @@ import type { JoinPayload, ParticipantEvent, ParticipantState } from '../entitie
 import { ChatPanel } from '../features/meeting/chat/ui/ChatPanel';
 import type { ChatMessage } from '../entities/chat/types';
 import { useCurrentUser } from '../entities/user/model/useCurrentUser';
-import { Check, Copy, MessageSquare, Mic, MicOff, PhoneOff, Users, Video, VideoOff, X } from 'lucide-react';
+import type { RoomMood } from '../entities/emotion';
+import { useEmotionAnalysis } from '../features/emotion/model/useEmotionAnalysis';
+import { RoomMoodBadge } from '../features/emotion/ui/RoomMoodBadge';
+import { Check, Copy, MessageSquare, Mic, MicOff, PhoneOff, Smile, Users, Video, VideoOff, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 
@@ -166,6 +169,19 @@ export default function MeetingRoomView({ meetingId }: MeetingRoomViewProps) {
     socketRef.current?.emit('participant:update', { video: on });
   };
 
+  // ---------- 표정(분위기) 분석: 사용자가 켰을 때만, 내 카메라만 브라우저에서 분석 ----------
+  const [emotionOn, setEmotionOn] = useState(false);
+  const [showEmotionNotice, setShowEmotionNotice] = useState(false);
+  const [roomMood, setRoomMood] = useState<RoomMood | null>(null);
+  const handleRoomMood = useCallback((mood: RoomMood) => setRoomMood(mood), []);
+
+  const handleToggleEmotion = () => {
+    setEmotionOn((on) => {
+      if (!on) setShowEmotionNotice(true);
+      return !on;
+    });
+  };
+
   // 소켓 연결이 끝나 socket.id가 생긴 뒤에 송신 offer를 보낸다 (내 스트림이 있을 때만)
   const handleConnected = useCallback(() => {
     setMySocketId(socketRef.current?.id ?? null);
@@ -187,7 +203,10 @@ export default function MeetingRoomView({ meetingId }: MeetingRoomViewProps) {
     onChatMessage: handleChatMessage,
     joinPayloadRef,
     onParticipantEvent: handleParticipantEvent,
+    onRoomMood: handleRoomMood,
   });
+
+  const { status: emotionStatus } = useEmotionAnalysis({ enabled: emotionOn, stream: localStream, socketRef });
 
   useEffect(() => {
     const init = async () => {
@@ -247,7 +266,9 @@ export default function MeetingRoomView({ meetingId }: MeetingRoomViewProps) {
       <header className="flex items-center gap-3 border-b border-white/5 px-4 py-3 md:px-6">
         <h1 className="truncate text-sm font-bold md:text-base">회의 중</h1>
         <CopyIdButton id={meetingId} />
-        <span className="ml-auto flex items-center gap-1.5 text-xs font-semibold text-white/60">
+        <span className="ml-auto" />
+        <RoomMoodBadge mood={roomMood} myStatus={emotionStatus} />
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-white/60">
           <Users size={14} />
           {tiles.length}명
         </span>
@@ -260,6 +281,18 @@ export default function MeetingRoomView({ meetingId }: MeetingRoomViewProps) {
             말하거나 화면을 보여주려면 주소창의 권한 설정에서 허용한 뒤 새로고침하세요.
           </p>
           <button onClick={() => setShowViewOnlyNotice(false)} aria-label="닫기" className="text-amber-200/70">
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
+      {showEmotionNotice && emotionOn && (
+        <div className="flex items-start gap-3 bg-brand/15 px-4 py-2.5 text-xs text-brand-100 md:px-6">
+          <p className="flex-1 leading-relaxed">
+            표정 분석을 켰어요. 내 카메라 영상은 <b>이 기기 안에서만</b> 분석하고, 30초마다 분위기 점수만 서버로 보내요.
+            영상이나 사진은 저장하지 않아요.
+          </p>
+          <button onClick={() => setShowEmotionNotice(false)} aria-label="닫기" className="text-brand-100/70">
             <X size={16} />
           </button>
         </div>
@@ -296,6 +329,14 @@ export default function MeetingRoomView({ meetingId }: MeetingRoomViewProps) {
           disabled={!media.hasVideo}
           onClick={handleToggleVideo}
           icon={media.videoOn ? <Video size={20} /> : <VideoOff size={20} />}
+        />
+        <ControlButton
+          label={media.hasVideo ? (emotionOn ? '표정 분석 끄기' : '표정 분석 켜기') : '카메라 권한 없음'}
+          active={!emotionOn}
+          disabled={!media.hasVideo}
+          neutral
+          onClick={handleToggleEmotion}
+          icon={<Smile size={20} />}
         />
         <div className="relative">
           <ControlButton

@@ -4,6 +4,8 @@ import { useRef, useEffect, useCallback } from 'react';
 import type { Socket } from 'socket.io-client';
 import type { ChatMessage } from '@/app/src/entities/chat/types';
 import type { JoinPayload, ParticipantEvent, ParticipantState } from '@/app/src/entities/meeting';
+import type { RoomMood } from '@/app/src/entities/emotion';
+import { getToken } from '@/app/src/shared/api/client';
 
 const SOCKET_SERVER_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:3001';
 
@@ -23,6 +25,7 @@ interface UseSocketSignalingParams {
   /** 입장할 때 서버에 알릴 닉네임·마이크·카메라 상태 (연결 시점의 값을 읽음) */
   joinPayloadRef?: React.MutableRefObject<JoinPayload>;
   onParticipantEvent?: (event: ParticipantEvent) => void;
+  onRoomMood?: (mood: RoomMood) => void;
 }
 
 export interface UseSocketSignalingReturn {
@@ -45,6 +48,7 @@ export function useSocketSignaling({
   onChatMessage,
   joinPayloadRef,
   onParticipantEvent,
+  onRoomMood,
 }: UseSocketSignalingParams): UseSocketSignalingReturn {
   const socketRef = useRef<Socket | null>(null);
 
@@ -56,7 +60,8 @@ export function useSocketSignaling({
   const connect = useCallback(() => {
     // dynamic import to avoid SSR issues
     import('socket.io-client').then(({ io }) => {
-      const socket = io(SOCKET_SERVER_URL);
+      // 로그인 토큰을 함께 보내면 서버가 누구인지 알 수 있다 (없으면 게스트)
+      const socket = io(SOCKET_SERVER_URL, { auth: { token: getToken() } });
       socketRef.current = socket;
 
       socket.on('connect', () => {
@@ -94,6 +99,8 @@ export function useSocketSignaling({
       socket.on('chat:history', (data: { messages: ChatMessage[] }) => onChatHistory?.(data.messages));
       socket.on('chat:message', (message: ChatMessage) => onChatMessage?.(message));
 
+      socket.on('emotion:room', (mood: RoomMood) => onRoomMood?.(mood));
+
       socket.on('getReceiverCandidate', async (data: { id: string; candidate: RTCIceCandidateInit }) => {
         if (data.candidate) await onReceiverCandidate(data.id, data.candidate);
       });
@@ -112,6 +119,7 @@ export function useSocketSignaling({
     onChatMessage,
     joinPayloadRef,
     onParticipantEvent,
+    onRoomMood,
   ]);
 
   useEffect(() => {

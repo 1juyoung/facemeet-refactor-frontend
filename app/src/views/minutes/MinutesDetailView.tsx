@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MeetingMinutes, EmotionScore } from '@/app/src/entities/minutes/types';
+import { MeetingMinutes } from '@/app/src/entities/minutes/types';
 import { getNotesByMeeting, deleteNote } from '@/app/src/entities/minutes/api/minutesApi';
+import { getMeetingEmotions, type MeetingEmotions } from '@/app/src/entities/emotion';
 import { EmotionScoreChart } from '../../features/minutes/ui/EmotionScoreChart';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -16,13 +17,15 @@ interface MinutesDetailViewProps {
 export function MinutesDetailView({ meetingId }: MinutesDetailViewProps) {
   const router = useRouter();
   const [notes, setNotes] = useState<MeetingMinutes[]>([]);
+  const [emotions, setEmotions] = useState<MeetingEmotions | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getNotesByMeeting(meetingId)
-      .then(setNotes)
-      .catch(() => setNotes([]))
-      .finally(() => setLoading(false));
+    Promise.all([
+      getNotesByMeeting(meetingId).then(setNotes).catch(() => setNotes([])),
+      // 표정 기록은 없어도 회의록은 보여야 하므로 실패해도 무시
+      getMeetingEmotions(meetingId).then(setEmotions).catch(() => setEmotions(null)),
+    ]).finally(() => setLoading(false));
   }, [meetingId]);
 
   const handleDelete = async (id: string) => {
@@ -34,10 +37,6 @@ export function MinutesDetailView({ meetingId }: MinutesDetailViewProps) {
       alert((err as Error).message);
     }
   };
-
-  const scores: EmotionScore[] = notes
-    .map((n) => n.emotion_score)
-    .filter(Boolean) as EmotionScore[];
 
   if (loading) return <p className="p-6 text-gray-400">불러오는 중...</p>;
 
@@ -51,13 +50,13 @@ export function MinutesDetailView({ meetingId }: MinutesDetailViewProps) {
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">회의록</h1>
         </div>
 
-        {scores.length > 0 && (
+        {emotions && emotions.average !== null && (
           <Card className="mb-6 dark:bg-gray-800">
             <CardHeader>
               <h2 className="text-lg font-semibold">분위기 분석</h2>
             </CardHeader>
             <CardContent>
-              <EmotionScoreChart scores={scores} />
+              <EmotionScoreChart data={emotions} />
             </CardContent>
           </Card>
         )}
@@ -81,14 +80,6 @@ export function MinutesDetailView({ meetingId }: MinutesDetailViewProps) {
                       <p className="mt-2 whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-200">
                         {note.content}
                       </p>
-                      {note.emotion_score && (
-                        <div className="mt-3 flex items-center gap-2">
-                          <span className="text-xs text-gray-400">분위기 점수</span>
-                          <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
-                            {note.emotion_score.score.toFixed(1)}
-                          </span>
-                        </div>
-                      )}
                     </div>
                     <div className="ml-4 flex gap-2">
                       <Button
