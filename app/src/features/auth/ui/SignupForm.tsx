@@ -2,10 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { signup } from '@/app/src/entities/auth/api/authApi';
+import { resetCurrentUserCache } from '@/app/src/entities/user/model/useCurrentUser';
+import { Button, FormMessage, TextField } from '@/app/src/shared/ui/form';
 
 export function SignupForm() {
   const router = useRouter();
@@ -23,6 +22,7 @@ export function SignupForm() {
     setLoading(true);
     try {
       await signup(form);
+      resetCurrentUserCache();
       router.push('/');
     } catch (err) {
       setError((err as Error).message);
@@ -32,45 +32,42 @@ export function SignupForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="email">이메일</Label>
-        <Input
-          id="email"
-          name="email"
-          type="email"
-          placeholder="example@email.com"
-          value={form.email}
-          onChange={handleChange}
-          required
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="nickname">닉네임</Label>
-        <Input
-          id="nickname"
-          name="nickname"
-          placeholder="닉네임 입력"
-          value={form.nickname}
-          onChange={handleChange}
-          required
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="password">비밀번호</Label>
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          placeholder="비밀번호 입력"
-          value={form.password}
-          onChange={handleChange}
-          required
-        />
-      </div>
-      {error && <p className="text-sm text-red-500">{error}</p>}
-      <Button type="submit" className="w-full bg-green-500 hover:bg-green-600" disabled={loading}>
-        {loading ? '가입 중...' : '회원가입'}
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <TextField
+        id="email"
+        name="email"
+        label="이메일"
+        type="email"
+        autoComplete="email"
+        placeholder="example@email.com"
+        value={form.email}
+        onChange={handleChange}
+        required
+      />
+      <TextField
+        id="nickname"
+        name="nickname"
+        label="닉네임"
+        hint="회의실에서 다른 참가자에게 보이는 이름이에요"
+        placeholder="닉네임"
+        value={form.nickname}
+        onChange={handleChange}
+        required
+      />
+      <TextField
+        id="password"
+        name="password"
+        label="비밀번호"
+        type="password"
+        autoComplete="new-password"
+        placeholder="비밀번호"
+        value={form.password}
+        onChange={handleChange}
+        required
+      />
+      {error && <FormMessage type="error">{error}</FormMessage>}
+      <Button type="submit" disabled={loading} className="mt-1 w-full">
+        {loading ? '가입 중' : '회원가입'}
       </Button>
     </form>
   );

@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { MeetingMinutes } from '@/app/src/entities/minutes/types';
+import { Button, FormMessage, inputClass } from '@/app/src/shared/ui/form';
+import { cn } from '@/lib/utils';
 
 interface MinutesFormProps {
   initial?: MeetingMinutes;
@@ -25,38 +25,36 @@ export function MinutesForm({ initial, onSubmit, onCancel }: MinutesFormProps) {
       await onSubmit({ content: content.trim() });
     } catch (err) {
       setError((err as Error).message);
-    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="content">회의록 내용</Label>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5">
+      <label htmlFor="content" className="flex flex-col gap-1.5">
+        <span className="flex items-center justify-between text-xs font-bold text-ink-sub">
+          회의 내용
+          <span className="font-semibold text-ink-muted">{content.length.toLocaleString()}자</span>
+        </span>
         <textarea
           id="content"
-          className="min-h-[160px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          placeholder="회의 내용을 입력하세요..."
+          className={cn(inputClass, 'min-h-[320px] resize-y leading-relaxed')}
+          placeholder={'논의한 내용, 결정한 일, 다음에 할 일을 적어 보세요.\n\n예) 다음 주까지 화면 공유 기능 구현'}
           value={content}
           onChange={(e) => setContent(e.target.value)}
           required
         />
-      </div>
-      {error && <p className="text-sm text-red-500">{error}</p>}
-      <div className="flex gap-2">
-        <Button
-          type="submit"
-          className="bg-green-500 hover:bg-green-600"
-          disabled={loading || !content.trim()}
-        >
-          {loading ? '저장 중...' : '저장'}
-        </Button>
+      </label>
+      {error && <FormMessage type="error">{error}</FormMessage>}
+      <div className="flex justify-end gap-2">
         {onCancel && (
           <Button type="button" variant="outline" onClick={onCancel}>
             취소
           </Button>
         )}
+        <Button type="submit" disabled={loading || !content.trim()}>
+          {loading ? '저장 중' : '저장'}
+        </Button>
       </div>
     </form>
   );

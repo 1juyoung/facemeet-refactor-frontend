@@ -12,14 +12,17 @@ const NAV_ITEMS = [
   { href: '/profile', label: '프로필', icon: UserIcon },
 ];
 
-export function BrandLogo() {
+export function BrandLogo({ inverse = false }: { inverse?: boolean }) {
   return (
-    <Link href="/" className="flex items-center gap-2 px-2.5 text-base font-extrabold tracking-tight text-ink">
-      <span className="grid size-7 place-items-center rounded-lg bg-brand text-white">
+    <Link
+      href="/"
+      className={cn('flex items-center gap-2 px-2.5 text-base font-extrabold tracking-tight', inverse ? 'px-0 text-white' : 'text-ink')}
+    >
+      <span className={cn('grid size-7 place-items-center rounded-lg text-white', inverse ? 'bg-white/20' : 'bg-brand')}>
         <Video size={15} />
       </span>
       <span>
-        Face<span className="text-brand">Meet</span>
+        Face<span className={inverse ? 'text-white/80' : 'text-brand'}>Meet</span>
       </span>
     </Link>
   );

@@ -1,68 +1,73 @@
 'use client';
 
 import type { MeetingEmotions } from '@/app/src/entities/emotion';
+import { cn } from '@/lib/utils';
 
-interface EmotionScoreChartProps {
-  data: MeetingEmotions;
-}
-
-function getScoreColor(score: number): string {
-  if (score >= 70) return 'bg-green-400';
-  if (score >= 45) return 'bg-yellow-400';
-  return 'bg-red-400';
-}
-
-function getScoreLabel(score: number): string {
+function moodLabel(score: number): string {
   if (score >= 70) return '밝음';
   if (score >= 45) return '차분함';
   return '가라앉음';
 }
 
-function ScoreBar({ label, score }: { label: string; score: number }) {
-  return (
-    <div className="flex items-center gap-3">
-      <span className="w-20 truncate text-right text-xs text-gray-400">{label}</span>
-      <div className="flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
-        <div
-          className={`h-5 rounded-full transition-all ${getScoreColor(score)}`}
-          style={{ width: `${Math.min(score, 100)}%` }}
-        />
-      </div>
-      <span className="w-12 text-right text-xs font-medium text-gray-600 dark:text-gray-400">{score.toFixed(1)}</span>
-    </div>
-  );
+function barColor(score: number): string {
+  if (score >= 70) return 'bg-brand';
+  if (score >= 45) return 'bg-brand/50';
+  return 'bg-ink-faint';
 }
 
-/** 회의 중 표정 분석 결과: 평균 · 30초 구간별 · 참가자별 */
-export function EmotionScoreChart({ data }: EmotionScoreChartProps) {
-  if (data.average === null) {
-    return <p className="text-sm text-gray-400">표정 분석 기록이 없습니다.</p>;
-  }
+function timeLabel(iso: string) {
+  return new Date(iso).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+}
+
+/** 회의 표정 분석 결과: 평균 · 30초 구간별 흐름 · 참가자별 평균 */
+export function EmotionScoreChart({ data }: { data: MeetingEmotions }) {
+  if (data.average === null) return null;
+  const timeline = data.timeline;
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-800">
-        <p className="text-sm text-gray-500">평균 분위기 점수</p>
-        <p className="text-3xl font-bold text-green-500">{data.average.toFixed(1)}</p>
-        <p className="text-sm text-gray-400">{getScoreLabel(data.average)}</p>
+    <div className="flex flex-col gap-5">
+      <div className="flex items-end gap-2">
+        <p className="text-4xl font-extrabold tracking-tight text-brand-600">{Math.round(data.average)}</p>
+        <p className="pb-1 text-sm font-bold text-ink-sub">{moodLabel(data.average)}</p>
+        <p className="ml-auto pb-1 text-xs text-ink-muted">0~100점 · 회의 전체 평균</p>
       </div>
 
-      <div className="space-y-2">
-        <p className="text-sm font-medium text-gray-700 dark:text-gray-300">시간별 분위기 변화 (30초 단위)</p>
-        {data.timeline.map((t) => (
-          <ScoreBar
-            key={t.windowStart}
-            label={new Date(t.windowStart).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-            score={t.score}
-          />
-        ))}
+      <div>
+        <p className="mb-2 text-xs font-bold text-ink-sub">시간별 흐름 (30초 단위)</p>
+        <div className="flex h-28 items-end gap-1 rounded-xl bg-surface p-3" role="img" aria-label="30초 구간별 분위기 점수 막대 그래프">
+          {timeline.map((t) => (
+            <div
+              key={t.windowStart}
+              title={`${timeLabel(t.windowStart)} · ${t.score}점 · ${t.participants}명`}
+              className={cn('min-w-1 flex-1 rounded-t', barColor(t.score))}
+              style={{ height: `${Math.max(t.score, 4)}%` }}
+            />
+          ))}
+        </div>
+        {timeline.length > 0 && (
+          <div className="mt-1 flex justify-between text-[11px] text-ink-muted">
+            <span>{timeLabel(timeline[0].windowStart)}</span>
+            {timeline.length > 1 && <span>{timeLabel(timeline[timeline.length - 1].windowStart)}</span>}
+          </div>
+        )}
       </div>
 
-      <div className="space-y-2">
-        <p className="text-sm font-medium text-gray-700 dark:text-gray-300">참가자별 평균</p>
-        {data.participants.map((p) => (
-          <ScoreBar key={p.userId} label={p.nickname} score={p.score} />
-        ))}
+      <div>
+        <p className="mb-2 text-xs font-bold text-ink-sub">참가자별 평균</p>
+        <ul className="flex flex-col gap-2">
+          {data.participants.map((p) => (
+            <li key={p.userId} className="flex items-center gap-3">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-600">
+                {p.nickname.slice(0, 1)}
+              </span>
+              <span className="w-16 truncate text-xs font-semibold">{p.nickname}</span>
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-line-soft">
+                <div className={cn('h-full rounded-full', barColor(p.score))} style={{ width: `${p.score}%` }} />
+              </div>
+              <span className="w-9 text-right text-xs font-bold">{Math.round(p.score)}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );

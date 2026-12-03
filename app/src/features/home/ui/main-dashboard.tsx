@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CalendarDays, Check, Copy, LogIn, Plus, Trash2, Video } from 'lucide-react';
+import { CalendarDays, Check, Copy, FileText, LogIn, Plus, Trash2, Video } from 'lucide-react';
 import { Meeting } from '@/app/src/entities/meeting/types';
 import { deleteMeeting, getMeetings, joinMeeting } from '@/app/src/entities/meeting/api/meetingApi';
 import { useCurrentUser } from '@/app/src/entities/user/model/useCurrentUser';
@@ -181,7 +181,12 @@ export function MainDashboard() {
             }
           />
         ) : (
-          <MeetingTable meetings={meetings} onEnter={(id) => router.push(`/meeting/${id}`)} onDelete={handleDelete} />
+          <MeetingTable
+            meetings={meetings}
+            onEnter={(id) => router.push(`/meeting/${id}`)}
+            onMinutes={(id) => router.push(`/minutes/${id}`)}
+            onDelete={handleDelete}
+          />
         )}
       </section>
 
@@ -260,10 +265,12 @@ function JoinByIdCard({ onJoined, disabled }: { onJoined: (id: string) => void; 
 function MeetingTable({
   meetings,
   onEnter,
+  onMinutes,
   onDelete,
 }: {
   meetings: Meeting[];
   onEnter: (id: string) => void;
+  onMinutes: (id: string) => void;
   onDelete: (id: string) => void;
 }) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -300,6 +307,14 @@ function MeetingTable({
             >
               {copiedId === m.id ? <Check size={14} className="text-brand" /> : <Copy size={14} />}
               {copiedId === m.id ? '복사됨' : 'ID 복사'}
+            </button>
+            <button
+              onClick={() => onMinutes(m.id)}
+              title="회의록 · 분위기 분석 보기"
+              className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-xs font-bold text-ink-sub hover:bg-line-soft"
+            >
+              <FileText size={14} />
+              <span className="hidden sm:inline">회의록</span>
             </button>
             <button
               onClick={() => onDelete(m.id)}
