@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import type { Emotions, EmotionWindowPayload } from '@/app/src/entities/emotion';
-import { loadHuman } from './human';
+import { loadEmotionDetector } from './faceApi';
 import { EMOTION_NAMES, emptyEmotions, scoreOf } from './score';
 
 const ANALYZE_INTERVAL_MS = 700; // 1초에 약 1.4번
@@ -83,8 +83,8 @@ export function useEmotionAnalysis({ enabled, stream, socketRef }: UseEmotionAna
     };
 
     setStatus('loading');
-    loadHuman()
-      .then((human) => {
+    loadEmotionDetector()
+      .then((detector) => {
         if (cancelled) return;
         setStatus('running');
         windowRef.current = newWindow();
@@ -96,15 +96,14 @@ export function useEmotionAnalysis({ enabled, stream, socketRef }: UseEmotionAna
 
           busy = true;
           try {
-            const result = await human.detect(video);
+            const emotions = await detector.detect(video);
             if (cancelled) return;
             const w = windowRef.current;
             w.samples += 1;
-            const face = result.face[0];
-            if (face?.emotion?.length) {
+            if (emotions) {
               // 확률 합이 1이 되도록 맞춘 뒤 누적
-              const total = face.emotion.reduce((s, e) => s + e.score, 0) || 1;
-              for (const e of face.emotion) w.sum[e.emotion] += e.score / total;
+              const total = EMOTION_NAMES.reduce((sum, name) => sum + (emotions[name] ?? 0), 0) || 1;
+              for (const name of EMOTION_NAMES) w.sum[name] += (emotions[name] ?? 0) / total;
               w.faceFrames += 1;
             }
           } catch (err) {

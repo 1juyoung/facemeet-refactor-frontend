@@ -1,4 +1,4 @@
-/** 표정 분석 감정 7가지 (Human 감정 모델 분류) */
+/** 표정 분석 감정 7가지 (face-api 표정 모델 분류, 이름은 서버와 공통) */
 export type EmotionName = 'happy' | 'neutral' | 'surprise' | 'sad' | 'fear' | 'angry' | 'disgust';
 export type Emotions = Record<EmotionName, number>;
 

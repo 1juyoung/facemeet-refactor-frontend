@@ -32,7 +32,7 @@ P2P → SFU 전환
 - 화면 설계부터 다시 작성 (대시보드, 회의실)
 - 회의실 사용자 경험 개선 (아래 [주요 기능](#features))
 - 백엔드 API와 DB 정리, DB 접근을 백엔드로 일원화
-- 표정 분석을 서버(DeepFace)에서 브라우저(Human)로 옮김: 영상은 각자 기기에서만 분석하고 서버에는 30초마다 점수만 전송
+- 표정 분석을 서버(DeepFace)에서 브라우저(face-api)로 옮김: 영상은 각자 기기에서만 분석하고 서버에는 30초마다 점수만 전송
 - AWS EC2 + Vercel에 배포하고, 서로 다른 네트워크(와이파이 ↔ LTE)에서 통화 확인
 
 ---
@@ -41,7 +41,7 @@ P2P → SFU 전환
 
 | 영역 | 기술 |
 |---|---|
-| Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, shadcn/ui, Human (표정 분석) |
+| Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, shadcn/ui, face-api (표정 분석) |
 | Backend | Node.js, Express 5, Socket.IO, `@roamhq/wrtc` (SFU) |
 | Database | MySQL 8, Prisma |
 | Infra | AWS EC2 (Ubuntu), Caddy (HTTPS), coturn (TURN), systemd, Vercel |
